@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.15] (2027-01-02)
+
+### Security
+
+- **Linear-time `SMS_SEND_LABEL` matching in `send-guard`.** Replaced a catastrophic backtracking regular expression in the bundled `@lusor/local` send guard with whitespace-collapsed linear-time matching so adversarial whitespace labels complete in linear time. Reported by [@AlexAlves87](https://github.com/AlexAlves87).
+
+### Fixed
+
+- **Command pull abort reason and `SIGKILL` escalation.** Preserved the caller's abort reason and escalated to `SIGKILL` when a cancelled bounded local command pull ignores `SIGTERM`. [#478](https://github.com/lusor-ai/lusor/pull/478) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Unicode invisible characters and hyphen folding in local selectors.** Stripped invisible format characters and folded Unicode hyphens in bundled `@lusor/local` selectors. [#481](https://github.com/lusor-ai/lusor/pull/481) by [@RizwanAhamed13](https://github.com/RizwanAhamed13).
+- **Off-screen tap point rejection.** Refused taps, long taps, fills, picker wheels, and popup closes whose target point resolves outside the known screen bounds before dispatch. [#484](https://github.com/lusor-ai/lusor/pull/484) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **In-flight screenshot cache invalidation race.** Dropped cached screenshots when an action invalidated the screen while the capture was in flight. [#485](https://github.com/lusor-ai/lusor/pull/485) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Linear-time bounds stripping in `describeElements`.** Replaced quadratic regex scans in bundled `tap-elements.ts` with linear-time Android bounds stripping and bounded iOS CGRect matching.
+- **Cloud status read failure reporting.** Exited with code 1 and named the accepted task ID and status route when polling fails after task start in `lusor run`, `scrape`, and `crawl --cloud`. [#486](https://github.com/lusor-ai/lusor/pull/486) by [@AlexAlves87](https://github.com/AlexAlves87).
+
 ## [0.2.14] (2027-01-02)
 
 ### Fixed

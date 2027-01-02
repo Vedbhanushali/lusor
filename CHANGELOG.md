@@ -4,6 +4,42 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.38 (2027-01-02)
+
+### Added
+
+- **Verified iOS Safari, Android 15 Settings, and Android Spotify guides with Korean parity (`skills/`).**
+  - Added real-device verified iOS Safari tabs and reopening steps with iOS 27.3 notes and Korean parity (`skills/web-browser`). [#483](https://github.com/lusor-ai/lusor/pull/483) by [@rohitsux](https://github.com/rohitsux).
+  - Added real-device verified stock Android 15 Settings navigation, search, and verification notes with Korean parity (`skills/settings`). [#491](https://github.com/lusor-ai/lusor/pull/491) by [@ArshPunisher](https://github.com/ArshPunisher).
+  - Added real-device verified Android Spotify library, queue, player, playlist, and song credits guide with Korean parity (`skills/spotify`). [#489](https://github.com/lusor-ai/lusor/pull/489) by [@Codingkhushi](https://github.com/Codingkhushi).
+- **Community app skill additions (`skills-unverified/`).**
+  - Added real-phone Android notes for OpenTable. [#473](https://github.com/lusor-ai/lusor/pull/473) by [@MekalaKaveri18](https://github.com/MekalaKaveri18).
+  - Added a draft skill for Apple Maps. [#479](https://github.com/lusor-ai/lusor/pull/479) by [@rohitsux](https://github.com/rohitsux).
+  - Added Samsung Galaxy S23 FE Android 16 notes for Notion. [#490](https://github.com/lusor-ai/lusor/pull/490) by [@riyatomer302-bool](https://github.com/riyatomer302-bool).
+- **Android navigation bar tap warning (`crates/lusor-drivers`).** Checked in-memory snapshot navigation bar bounds without extra shell calls and warned when an Android element tap resolves inside the system navigation bar. [lusor-ai/phone-cli#188](https://github.com/lusor-ai/phone-cli/pull/188) by [@ArshPunisher](https://github.com/ArshPunisher).
+
+### Changed
+
+- **Lusor CLI `0.2.15` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.15`, shipping the `send-guard` ReDoS fix, `tap-elements` linear-time bounds stripping, command pull abort reason and `SIGKILL` escalation, Unicode selector normalization, off-screen tap guards, `shotCache` invalidation fix, and cloud status read failure reporting.
+- **Verified skill reference alignment (`skills/`).** Aligned iOS Safari, iOS Settings, and Uber verified skill references across English and Korean files, and documented the iOS Settings search field trap ([#476](https://github.com/lusor-ai/lusor/pull/476) by [@rohitsux](https://github.com/rohitsux)).
+
+### Security
+
+- **Linear-time `SMS_SEND_LABEL` matching in `send-guard` (`packages/local`).** Replaced a catastrophic backtracking regular expression in `send-guard` with whitespace-collapsed linear-time matching so adversarial whitespace labels complete in linear time without stalling the event loop. Reported by [@AlexAlves87](https://github.com/AlexAlves87).
+
+### Fixed
+
+- **Command pull abort reason and `SIGKILL` escalation (`packages/local`).** Preserved the caller's abort reason and escalated to `SIGKILL` when a cancelled bounded command pull ignores `SIGTERM`. [#478](https://github.com/lusor-ai/lusor/pull/478) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Unicode invisible characters and hyphen folding in local selectors (`packages/local`).** Stripped invisible format characters and folded Unicode hyphens in TypeScript selectors to match Rust driver normalization. [#481](https://github.com/lusor-ai/lusor/pull/481) by [@RizwanAhamed13](https://github.com/RizwanAhamed13).
+- **Off-screen tap point rejection (`packages/local`).** Refused taps, long taps, fills, picker wheels, and popup closes whose target point resolves outside the known screen bounds before dispatch. [#484](https://github.com/lusor-ai/lusor/pull/484) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **In-flight screenshot cache invalidation race (`packages/local`).** Dropped cached screenshots when an action invalidated the screen while the capture was in flight. [#485](https://github.com/lusor-ai/lusor/pull/485) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Linear-time bounds stripping in `describeElements` (`packages/local`).** Replaced quadratic regex scans in `packages/local/src/tap-elements.ts` with linear-time Android bounds stripping and bounded iOS CGRect matching.
+- **Cloud status read failure reporting in CLI (`packages/cli`).** Exited with code 1 and named the accepted task ID and status route when polling fails after task start in `lusor run`, `scrape`, and `crawl --cloud`. [#486](https://github.com/lusor-ai/lusor/pull/486) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Task wait option validation in TypeScript SDK (`packages/sdk`).** Validated `pollInterval` and `timeout` before starting a task across `agent()`, `scrape()`, `crawl()`, and `interact()`. [#474](https://github.com/lusor-ai/lusor/pull/474) by [@ayam04](https://github.com/ayam04).
+- **Task ID attribution on Python SDK wait read errors (`packages/sdk-python`).** Included the running task ID and status method name when a status read fails mid-wait in `agent()`, `scrape()`, `crawl()`, and `interact()` while preserving exception types and fields. [#492](https://github.com/lusor-ai/lusor/pull/492) by [@prithviahuja](https://github.com/prithviahuja).
+- **Android split-screen directional swipes (`crates/lusor-drivers`).** Kept Android directional swipes inside the active split-screen pane bounds instead of swiping across the full display. [#457](https://github.com/lusor-ai/lusor/pull/457) by [@omkarjainak](https://github.com/omkarjainak).
+- **OS-enforced interact session lock release (`crates/lusor-cli`).** Replaced existence-based `<id>.lock` files with `File::try_lock()` and explicit `Drop` unlocking so killed or crashed turns never wedge a session, and skipped lock creation for nonexistent session IDs. [#493](https://github.com/lusor-ai/lusor/pull/493) by [@AlexAlves87](https://github.com/AlexAlves87).
+
 ## 0.7.37 (2027-01-02)
 
 ### Added
@@ -21,12 +57,13 @@ with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sd
 ### Changed
 
 - **Lusor CLI `0.2.14` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.14`, shipping the Samsung One UI notification timestamp fix in the bundled `@lusor/local` parser.
-- **Verified skill reference polish and `@lusor/format` test coverage (`skills/`, `packages/format`).** Clarified Slack Korean `clear` option notes, wrapped Uber angle-bracket placeholders in inline code with pickup-address privacy guidance, labeled iOS 26.5 and iOS 27.3 Safari steps clearly, and added `@lusor/format` unit test coverage for `on`/`off` state markers ([#234](https://github.com/lusor-ai/lusor/pull/234) by [@notsomeonebutnoone](https://github.com/notsomeonebutnoone)).
+- **Verified skill reference polish (`skills/`).** Clarified Slack Korean `clear` option notes, wrapped Uber angle-bracket placeholders in inline code with pickup-address privacy guidance, and labeled iOS 26.5 and iOS 27.3 Safari steps clearly.
+- **Format test coverage (`packages/format`).** Added unit test coverage for `on`/`off` state markers in `packages/format/tests/format.test.ts`. [#234](https://github.com/lusor-ai/lusor/pull/234) by [@notsomeonebutnoone](https://github.com/notsomeonebutnoone).
 
 ### Fixed
 
 - **Samsung One UI notification timestamps with date suffixes (`packages/local`).** Preserved Samsung notification timestamps that include date suffixes in `positiveTime()` inside `packages/local/src/shortcuts.ts`. [#453](https://github.com/lusor-ai/lusor/pull/453) by [@omkarjainak](https://github.com/omkarjainak).
-- **TypeScript SDK `Request` preservation in `client.fetch()` (`packages/sdk`).** Preserved a `Request` object's method, body, and headers when `client.fetch()` receives a second `init` argument. [#463](https://github.com/lusor-ai/lusor/pull/463) by [@RizwanAhamed13](https://github.com/RizwanAhamed13).
+- **TypeScript SDK `Request` preservation in `client.fetch()` (`packages/sdk`).** Preserved a `Request` object's method, body, and headers unless `init` overrides them when `client.fetch()` receives a second `init` argument. [#463](https://github.com/lusor-ai/lusor/pull/463) by [@RizwanAhamed13](https://github.com/RizwanAhamed13).
 - **Python SDK implicit workspace lookup retries (`packages/sdk-python`).** Retried implicit workspace lookup on transient read errors instead of failing the first device call immediately. [#466](https://github.com/lusor-ai/lusor/pull/466) by [@Swastikthakur](https://github.com/Swastikthakur); fixes [#465](https://github.com/lusor-ai/lusor/issues/465).
 - **Degraded iOS Accessibility retry budget and hint-only `EditText` caret moves (`crates/lusor-ios-native`, `crates/lusor-drivers`).** Bounded degraded iOS Accessibility retries against the soft deadline, reused the initial render on healthy reads, and skipped caret-move shell calls when an Android `EditText` value matches its hint.
 - **iOS Safari text selector wording (`skills/web-browser`).** Corrected `references/ios-safari.md` and its Korean mirror to document whole-label text selector matching. [#471](https://github.com/lusor-ai/lusor/pull/471) by [@rohitsux](https://github.com/rohitsux).
