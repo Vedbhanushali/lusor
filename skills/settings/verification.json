@@ -62,6 +62,15 @@
       "device": "iPhone 16",
       "os_version": "iOS 27.3.0",
       "app_version": "iOS 27.3.0 Settings"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Read-only Android 15 Settings verification covering Search Settings bar, Wi-Fi U+2011 summary label, Display split Dark theme switchWidget and Screen timeout summary, Apps dynamic See all N apps button, All apps content-description Search toolbar, and About phone / Security & privacy root rows without toggling any setting",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "Android 15 Settings"
     }
   ]
 }

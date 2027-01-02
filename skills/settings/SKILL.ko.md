@@ -18,6 +18,7 @@ bundle_id: com.apple.Preferences
 
 ## Android
 - Samsung에서는 모션 부드러움, 화면 모드, 예약 설정, 화면 제한 시간을 확인하려면 [디스플레이 옵션 확인](references/samsung-display.ko.md)을 참고합니다.
+- 순정 Android 15 및 Pixel 빌드에서는 설정 검색, 동적 앱 개수, 분할 행, 비동기 Wi-Fi 로딩, 기기 정보 가리기를 확인하려면 [순정 Android 15 탐색 및 확인](references/android-stock-15.ko.md)을 참고합니다.
 - 순정 Android 또는 Pixel 기기의 기본 목록 순서(위에서 아래): Network & internet, Connected devices, Apps, Notifications, Battery, Storage, Sound & vibration, Display, Accessibility, Security & privacy, System, About phone. Samsung 기기는 Wi-Fi와 Bluetooth를 Connections 아래에, About phone을 맨 아래 부근에 둡니다.
 - 기본 목록 상단에 검색창("Search settings")이 있습니다. 설정 이름을 입력하고 일치하는 결과를 엽니다. 각 결과 제목 아래에 전체 경로가 표시됩니다.
 - Wi-Fi: Network & internet > Internet. Bluetooth: Connected devices > Connection preferences > Bluetooth. Samsung에서는 둘 다 Connections 아래에 있습니다.
