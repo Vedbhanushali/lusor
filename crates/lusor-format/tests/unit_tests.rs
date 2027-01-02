@@ -514,6 +514,45 @@ fn format_elements_uses_exact_ecmascript_trim_for_display_text() {
 }
 
 #[test]
+fn format_elements_ignores_zero_width_spaces_in_display_text() {
+    let mut zwsp_text = sample_node("zwsp_text", "android.widget.Button", 100);
+    zwsp_text.text = Some("\u{200B}".to_owned());
+    zwsp_text.content_desc = Some("Back".to_owned());
+    zwsp_text.flags.clickable = true;
+
+    let mut mixed_zwsp = sample_node("mixed_zwsp", "android.widget.Button", 200);
+    mixed_zwsp.text = Some(" \u{200B}\t".to_owned());
+    mixed_zwsp.content_desc = Some("Back".to_owned());
+    mixed_zwsp.flags.clickable = true;
+
+    let mut both_zwsp = sample_node("both_zwsp", "android.widget.Button", 300);
+    both_zwsp.text = Some("\u{200B}".to_owned());
+    both_zwsp.content_desc = Some("\u{200B}".to_owned());
+    both_zwsp.flags.clickable = true;
+
+    let mut non_blank_zwsp = sample_node("non_blank_zwsp", "android.widget.Button", 400);
+    non_blank_zwsp.text = Some(" Go\u{200B} ".to_owned());
+    non_blank_zwsp.content_desc = Some("Back".to_owned());
+    non_blank_zwsp.flags.clickable = true;
+
+    let result = format_elements(
+        &[zwsp_text, mixed_zwsp, both_zwsp, non_blank_zwsp],
+        &FormatOptions::default(),
+    );
+    assert_eq!(
+        result.elements,
+        [
+            "    [1]<Button /> \"Back\"  [0,100][1080,200]",
+            "    [2]<Button /> \"Back\"  [0,200][1080,300]",
+            "    [3]<Button />  [0,300][1080,400]",
+            "    [4]<Button /> \" Go\u{200B} \"  [0,400][1080,500]",
+        ]
+        .join("\n")
+    );
+    assert!(!result.elements.contains("Text escapes:"));
+}
+
+#[test]
 fn format_elements_escapes_double_quotes_in_resource_id() {
     let mut quoted = sample_node("quoted", "android.widget.Button", 200);
     quoted.resource_id = Some(r#"com.app:id/btn"1"#.to_owned());

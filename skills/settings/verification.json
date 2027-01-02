@@ -53,6 +53,24 @@
       "device": "Samsung SM-A175F",
       "os_version": "Android 16",
       "app_version": "Settings 16"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Read-only iOS Settings verification (main list floating bottom Search bar and duplicate Search row when scrolled, General > About Label/Value rows, Accessibility > Motion Reduce Motion switch structure, and parent-named back buttons) without toggling any setting",
+      "platform": "ios",
+      "device": "iPhone 16",
+      "os_version": "iOS 27.3.0",
+      "app_version": "iOS 27.3.0 Settings"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Read-only Android 15 Settings verification covering Search Settings bar, Wi-Fi U+2011 summary label, Display split Dark theme switchWidget and Screen timeout summary, Apps dynamic See all N apps button, All apps content-description Search toolbar, and About phone / Security & privacy root rows without toggling any setting",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "Android 15 Settings"
     }
   ]
 }

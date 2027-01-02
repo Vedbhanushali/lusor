@@ -15,6 +15,7 @@ import {
   type DeviceRoute,
   type ProfileReadMode,
 } from "./device-profile.js";
+import { isTouchPoint } from "./frame-box.js";
 import {
   kindOf,
   locate,
@@ -514,7 +515,11 @@ const SWIPE_CONTROL_KEYS: ReadonlySet<string> = new Set([
 const PLANNED_SWIPE_KEYS = ["hold_ms", "hold_end_ms", "catch_after_ms", "catch_hold_ms", "catch_back_px", "measured"] as const;
 
 const finiteNumber = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const norm = (s: string): string => s.replace(/\s+/g, " ").trim().toLowerCase();
+// The same folding as `normalize_words` in crates/lusor-drivers, so both drivers match the same labels.
+// Apps put invisible characters in labels, and `sanitizeForPrompt` adds U+200B to some of the labels it shows.
+const INVISIBLE = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
+const HYPHENS = /[\u2010-\u2012\u2212]/g;
+const norm = (s: string): string => s.replace(INVISIBLE, "").replace(HYPHENS, "-").replace(/\s+/g, " ").trim().toLowerCase();
 const locatedBy = (by: Located["by"]): InteractLocatedBy => (by === "tree" ? "tree" : "checker");
 const toLocateRecord = (l: Located): InteractLocateRecord => ({
   verdict: l.verdict,
@@ -536,11 +541,7 @@ function hasValidFrame(frame: InteractFrame | null | undefined, size: InteractSi
   const [x, y, w, h] = frame;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) return false;
   if (w <= 0 || h <= 0) return false;
-  if (size && size.width > 0 && size.height > 0) {
-    const point = frameCenter(frame);
-    if (point.x < 0 || point.y < 0 || point.x >= size.width || point.y >= size.height) return false;
-  }
-  return true;
+  return isTouchPoint(frameCenter(frame), size);
 }
 
 const SLIDER_CLASS = /slider|seekbar/i;
@@ -1614,6 +1615,9 @@ export class InteractEngine<E extends InteractElement = InteractElement> {
     }
 
     const words = target.words.trim();
+    if (target.frame && (!canCheck || !words) && !hasValidFrame(target.frame, this.knownSize())) {
+      return { ok: false, error: `target ${words ? JSON.stringify(words) : "frame"} has no usable bounds on this screen` };
+    }
     if (!canCheck) {
       if (target.frame) {
         const point = frameCenter(target.frame);
@@ -1696,8 +1700,8 @@ export class InteractEngine<E extends InteractElement = InteractElement> {
     if (extracted.kind === "none") return { ok: false, verb: "longTap", error: "longTap requires coordinates, a ref, an element, a selector, or words" };
     if (extracted.kind === "error") return { ok: false, verb: "longTap", error: extracted.error };
     const durationMs = input.durationMs ?? DEFAULT_LONG_TAP_MS;
-    if (!Number.isFinite(durationMs) || durationMs <= 0) {
-      return { ok: false, verb: "longTap", error: "longTap durationMs must be a positive number" };
+    if (!Number.isFinite(durationMs) || durationMs < 1) {
+      return { ok: false, verb: "longTap", error: "longTap durationMs must be a finite number of at least 1" };
     }
     const raw = input.raw === true;
     const resolved = await this.locate(extracted.target, { raw, purpose: input.purpose ?? "longTap", verb: "longTap", signal: sig });
@@ -1728,6 +1732,23 @@ export class InteractEngine<E extends InteractElement = InteractElement> {
     const extracted = extractTarget(input);
     if (extracted.kind === "error") return { ok: false, verb: "fill", error: extracted.error };
     const target = extracted.kind === "target" ? extracted.target : null;
+    const clear = input.clear ?? Boolean(target);
+    if (typeof input.text !== "string") {
+      return { ok: false, verb: "fill", error: "fill text must be a string" };
+    }
+    if (input.text === "" && !clear) {
+      return { ok: false, verb: "fill", error: "fill text must not be empty" };
+    }
+    if (input.text.includes("\0")) {
+      return { ok: false, verb: "fill", error: "fill text must not contain NUL bytes" };
+    }
+    if (this.platform === "android" && input.text.includes("\t")) {
+      return {
+        ok: false,
+        verb: "fill",
+        error: "fill: text may not contain tab characters (\\t) because Tab moves focus out of the field; use key/press \"tab\" instead",
+      };
+    }
     if (target === null && this.platform === "android" && this.transport.foregroundApp) {
       let front: ForegroundApp | ForegroundAppUnsupported | null = null;
       try {
@@ -1756,7 +1777,6 @@ export class InteractEngine<E extends InteractElement = InteractElement> {
       });
     }
 
-    const clear = input.clear ?? Boolean(target);
     const params: Record<string, unknown> = {
       text: input.text,
       clear,
@@ -2651,6 +2671,23 @@ export class InteractEngine<E extends InteractElement = InteractElement> {
           ref: extra.refGuard.ref,
           staleRef: stale,
           ...(stale.screen ? { screen: stale.screen } : {}),
+        };
+      }
+    }
+    if (wireVerb === "tap" || wireVerb === "set_value") {
+      const size = this.knownSize();
+      const point = { x: Number(params.x), y: Number(params.y) };
+      if (!isTouchPoint(point, size)) {
+        const where = size ? `outside the ${size.width}x${size.height} screen` : "not a point on the screen";
+        return {
+          ok: false,
+          verb: publicVerb,
+          error: `target point (${point.x}, ${point.y}) is ${where}; nothing was sent. Read the screen again if it has changed`,
+          point,
+          ...(extra.element ? { element: extra.element } : {}),
+          ...(extra.ref ? { ref: extra.ref } : {}),
+          ...(extra.semanticLabel ? { semanticLabel: extra.semanticLabel } : {}),
+          ...(extra.located ? { located: extra.located } : {}),
         };
       }
     }

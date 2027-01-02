@@ -158,3 +158,11 @@ Report each message with the chat or channel it came from and the time as the sc
 - Wireless Debugging port expires when pairing screen closes; must keep screen open or re-pair
 - phone-cli devices does not list wireless-paired device until lease acquire called
 - Snapshot refs shift when "Web tabs" container appears or disappears; prefer description or text selectors
+
+## Device-specific navigation observations
+
+- On the tested Motorola Edge 50 Fusion running Android 16, Telegram navigation sometimes returned a `foreign-app` error after a tap. Capture a fresh screen, return to Android Home, reopen Telegram, and inspect the current screen before interacting again. Do not reuse stale element references.
+- After navigating to Telegram Settings, verify that the intended settings page is actually visible before reporting its contents.
+- In the Data and Storage evaluation, navigation succeeded but the visible options were not successfully extracted. Report navigation and content extraction separately.
+- For public channel profiles, report only the visible channel name, description, and subscriber count. Never join or subscribe.
+- For in-channel searches, verify the channel before searching and report only results actually visible on screen. If navigation is interrupted, report the task as incomplete.

@@ -7,6 +7,16 @@ interface Element {
 const ANDROID_TEXT = /\/>\s*"((?:[^"\\]|\\.)*)"/;
 const HARNESS_TEXT = /"([^"]+)"|label: '([^']+)'/;
 const ANDROID_TREE = /^\s*(?:\[\d+\]\s*)?<[A-Za-z][\w.$]*(?:\s[^<>]*)?\/>/m;
+const ANDROID_BOUNDS = /\[\d+,\d+\]\[\d+,\d+\]/;
+const IOS_RECT = /\{\{[^{}]*\}, \{[^{}]*\}\},?\s*/;
+
+function stripAndroidBounds(s: string): string {
+  const m = ANDROID_BOUNDS.exec(s);
+  if (!m) return s;
+  let start = m.index;
+  while (start > 0 && /\s/.test(s[start - 1])) start--;
+  return s.slice(0, start) + s.slice(m.index + m[0].length);
+}
 
 function isAndroidTree(tree: string): boolean {
   return ANDROID_TREE.test(tree);
@@ -39,7 +49,7 @@ export function describeElements(tree: string, opts: { ids?: boolean } = {}): El
       const t = lineText(lines[j], android, escaped);
       if (t) texts.push(t);
     }
-    let desc = m[2].trim().replace(/\s*\[\d+,\d+\]\[\d+,\d+\]/, "").replace(/\{\{[^}]*\}, \{[^}]*\}\},?\s*/, "")
+    let desc = stripAndroidBounds(m[2].trim()).replace(IOS_RECT, "")
       .replace(/^<([\w.$]+)\s([^>]*?)\/>/, (_m, tag: string, attrs: string) => {
         const id = opts.ids ? /\bid="([^"]+)"/.exec(attrs)?.[1] : undefined;
         return id ? `<${tag} id="${id}" />` : `<${tag} />`;

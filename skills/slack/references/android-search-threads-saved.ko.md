@@ -1,6 +1,6 @@
 # Android 검색, 스레드, 초안 및 저장한 항목
 
-이 가이드는 사용자가 로그인한 상태에서 Slack Android 앱으로 채널 하나를 검색하거나, 스레드를 읽거나, 답글 초안을 유지 또는 지우거나, Saved를 사용하는 작업에 적용합니다. phone-cli 0.7.7, Android 16을 실행하는 Android 에뮬레이터의 Slack 26.12.30.0에서 확인했습니다.
+이 가이드는 사용자가 로그인한 상태에서 Slack Android 앱으로 채널 하나를 검색하거나, 스레드를 읽거나, 답글 초안을 유지 또는 지우거나, Saved를 사용하는 작업에 적용합니다. phone-cli 0.7.7과 일부 기능은 0.7.9에서, Android 16을 실행하는 Android 에뮬레이터의 Slack 26.12.30.0에서 확인했습니다.
 
 명령: 텍스트 선택자는 `phone tap`에 text 옵션과 화면의 전체 라벨을 그대로 전달합니다. 길게 누르기는 `phone tap`에 long 옵션을 사용합니다. `phone type`은 submit 옵션과 clear 옵션을 받습니다. ref 탭은 ref와 가장 최근 관찰의 seq를 함께 전달합니다.
 
@@ -13,7 +13,7 @@
 ## 화면 읽기
 - `phone snapshot -i`는 메시지 본문과 답글 수를 생략하고, 검색 결과는 채널 이름만 표시합니다. 이를 보려면 `phone read`를 사용합니다. 정확한 텍스트가 필요하면 전체 `phone snapshot`을 사용합니다. `read`가 줄바꿈을 공백으로 바꾸기 때문입니다.
 - `phone read`에서 검색 결과, 저장한 항목, 메시지의 시트 옵션은 라벨 없는 `view` ref로 시작한 뒤 텍스트 줄이 이어집니다. 저장한 항목의 시트 옵션은 `com.Slack:id/container`로, 메시지는 `com.Slack:id/message_layout`로 시작합니다. 행 안쪽의 아바타 아이콘 ref가 아니라 그 첫 번째 ref를 탭하거나 길게 누릅니다.
-- 하이픈이 있는 채널 이름은 텍스트에 보이지 않는 제로 폭 문자가 들어 있습니다. 어떤 채널은 하이픈이 없는 텍스트 선택자로 열렸습니다. 다른 채널은 새 스냅샷에서 행 ref를 탭합니다.
+- 하이픈이 있는 채널 이름은 텍스트에 보이지 않는 제로 폭 문자가 들어 있습니다. phone-cli 0.7.9에서는 하이픈이 없는 이름의 텍스트 선택자로 해당 채널들이 열렸습니다.
 
 ## 채널 하나 검색하기
 1. Search 탭을 탭합니다. "Jump to or search…" 필드에 포커스가 잡힙니다.
@@ -33,11 +33,10 @@
 ## 초안
 - `phone read`로 상위 메시지를 확인한 뒤 submit 옵션 없이 답글 입력란에 입력합니다. Send를 탭하지 않고 "Also send to #<channel>"도 선택하지 않은 채로 둡니다.
 - Back을 두 번 눌러 나갑니다(키보드, 그다음 스레드). 초안은 남습니다. 채널 라벨에 " & 1 draft"가 표시되고, 다시 연 스레드의 입력란에 텍스트가 있으며 답글 수도 같습니다.
-- 초안을 지웁니다. 빈 텍스트를 넣은 `phone type`은 `type text must not be empty`로 거부되므로:
+- 초안을 지웁니다(phone-cli 0.7.9 이상 필요):
   1. 채널에서 " & 1 draft"를 포함한 전체 라벨로 답글 수를 탭합니다.
-  2. `phone snapshot -i`에서 입력란 ref를 가져와 clear 옵션과 함께 한 글자를 입력합니다.
-  3. `phone press backspace`를 실행합니다.
-  4. 입력란이 "Add a reply"를 표시하고 Send가 비활성 상태인지 확인합니다. Back을 두 번 누릅니다. 라벨에서 " & 1 draft"가 사라지고 마지막 답글 시간이 다시 표시됩니다.
+  2. `phone snapshot -i`에서 입력란 ref를 가져와 clear 옵션을 지정하고 텍스트는 입력하지 않은 채 `phone type`을 실행합니다.
+  3. 입력란이 "Add a reply"를 표시하고 Send가 비활성 상태인지 확인합니다. Back을 두 번 누릅니다. 라벨에서 " & 1 draft"가 사라지고 마지막 답글 시간이 다시 표시됩니다.
 
 ## 저장한 항목
 - 저장: 메시지 행을 길게 눌러 시트를 읽고, More actions를 탭해 다시 읽은 다음, Save for later를 탭합니다. 첫 시트에는 저장 옵션이 없습니다. 시트에는 반응, Edit message, Delete message도 있고 답글이면 "Send reply to this channel"도 있으므로 정확히 해당 행만 탭합니다. 메시지 위에 "Saved for later" 태그가 붙는지 확인합니다.

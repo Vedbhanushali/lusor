@@ -725,6 +725,10 @@ class Lusor(_Resources):
             except ValueError:
                 response.close()
                 raise
+            media_type = response.headers.get("content-type", "").partition(";")[0]
+            if media_type.strip().lower() != "text/event-stream":
+                response.close()
+                raise LusorError("Expected text/event-stream from the event endpoint.")
             return Response(
                 status_code=status,
                 content=b"",
@@ -757,10 +761,8 @@ class Lusor(_Resources):
     ) -> UUID:
         """The API key's workspace, read once from `GET /v1/me`, for a device handle made without one."""
         if self._workspace_id is None:
-            response = (
-                self._send(lambda: _me(self._rest))
-                if deadline is None
-                else self._read(lambda rest: _me(rest, deadline), deadline, timed_out)
+            response = self._read(
+                lambda rest: _me(rest, deadline), deadline, timed_out
             )
             workspace = (
                 response.get("data", {}).get("workspaceId")
@@ -836,16 +838,25 @@ class Lusor(_Resources):
         interval = max(poll_interval, 1)
         deadline = time.monotonic() + timeout if timeout > 0 else None
         last: str | None = None
+        read_again = f"read it with {read_with}({task_id!r})."
 
         def timed_out() -> LusorTimeoutError:
             return LusorTimeoutError(
                 f"Stopped waiting for task {task_id} after {timeout}s"
                 + ("" if last is None else f" (last status: {last})")
-                + f". The task keeps running on the phone; read it with {read_with}({task_id!r})."
+                + f". The task keeps running on the phone; {read_again}"
             )
 
         while True:
-            status = self._read(read, deadline, timed_out)
+            try:
+                status = self._read(read, deadline, timed_out)
+            except LusorError as error:
+                # The caller has no other way to learn the id of a task that may still be running.
+                if read_again not in str(error):
+                    error.args = (
+                        f"{error} (while waiting for task {task_id}, which may still be running; {read_again})",
+                    )
+                raise
             if status.status in ends:
                 return status
             last = str(status.status)

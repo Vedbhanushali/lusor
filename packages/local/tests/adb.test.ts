@@ -523,6 +523,50 @@ describe("AdbDriver shell command failures", () => {
     const adb = failing("adb-offline", ["adb: device offline", "second line"], 1);
     expect(await errorOf(adb, "type", { text: "hi" })).toBe("adb: device offline");
   });
+
+  test("skips monkey argument echo lines to report the real abort reason", async () => {
+    const adb = makeArgvAdbStub("adb-monkey-abort", `if [ "$4" = "cmd" ]; then exit 1; fi
+cat <<'EOF'
+  bash arg: -p
+  bash arg: com.example.Error
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, com.example.Error, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.example.Error"
+data="com.example.Error"
+** No activities found to run, monkey aborted.
+EOF
+exit 252`).driver;
+    expect(await errorOf(adb, "start_app", { package: "com.example.Error" })).toBe(
+      "** No activities found to run, monkey aborted.",
+    );
+  });
+
+  test("skips am start echo and Error type lines to report the real error", async () => {
+    const adb = failing("adb-am-missing", [
+      "Starting: Intent { cmp=com.android.settings/.DoesNotExist }",
+      "Error type 3",
+      "Error: Activity class {com.android.settings/com.android.settings.DoesNotExist} does not exist.",
+    ], 0);
+    expect(await errorOf(adb, "start_app", { package: "com.android.settings", activity: ".DoesNotExist" })).toBe(
+      "Error: Activity class {com.android.settings/com.android.settings.DoesNotExist} does not exist.",
+    );
+  });
+
+  test("preserves exception header and reason when preceded by Starting: Intent", async () => {
+    const reason = "java.lang.SecurityException: Permission Denial: starting Intent";
+    const adb = failing("adb-am-security", [
+      "Starting: Intent { cmp=com.example.app/.PrivateActivity }",
+      "Exception occurred while executing 'start':",
+      reason,
+      "\tat com.android.server.wm.ActivityTaskSupervisor.checkStartAnyActivityPermission(ActivityTaskSupervisor.java:100)",
+    ], 255);
+    expect(await errorOf(adb, "start_app", { package: "com.example.app", activity: ".PrivateActivity" })).toBe(
+      `Exception occurred while executing 'start': ${reason}`,
+    );
+  });
 });
 
 describe("AdbDriver capture", () => {
@@ -1208,6 +1252,22 @@ describe("AdbDriver Unicode/Hangul typing and ClipHelper fallback", () => {
     });
     if (out.answered) throw new Error("expected unanswered timeout outcome");
     expect(out.error).toContain("timed out");
+  });
+
+  test("surfaces failure: timed_out when the deadline passes while adb input text is still running", async () => {
+    const { driver: stub, readCalls } = makeAdbStub("adb-type-hangs", "exec sleep 30");
+    const out = await stub.dispatch({ verb: "type", params: { text: "hello" } }, AbortSignal.timeout(1_000));
+    expect(out).toMatchObject({ answered: false, status: 503, failure: "timed_out" });
+    expect(readCalls()).toEqual([["-s", "emulator-5554", "shell", "input", "text", "hello"]]);
+  });
+
+  test("does not report timed_out when the caller cancels a running adb command", async () => {
+    const { driver: stub } = makeAdbStub("adb-type-cancelled", "exec sleep 30");
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 200);
+    const out = await stub.dispatch({ verb: "type", params: { text: "hello" } }, controller.signal);
+    expect(out).toMatchObject({ answered: false, status: 503 });
+    expect(out).not.toHaveProperty("failure");
   });
 
   test("types Korean Hangul, mixed Unicode, multi-line, leading dash, quotes, and emoji via cmd clipboard when supported", async () => {

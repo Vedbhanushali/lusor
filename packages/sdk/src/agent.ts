@@ -1,7 +1,7 @@
 import type * as Lusor from "./api/index.js";
 import type { AgentTasksClient } from "./api/resources/agentTasks/client/Client.js";
 import type { BaseRequestOptions } from "./BaseClient.js";
-import { LusorTimeoutError } from "./errors/index.js";
+import { LusorError, LusorTimeoutError } from "./errors/index.js";
 
 const STOP_POLLING: ReadonlySet<string> = new Set<Lusor.AgentTaskStatus.Status | Lusor.InteractStatus.Status>([
     "completed",
@@ -25,6 +25,17 @@ export interface TaskStatusReader<S extends { status: string }> {
     get(task: Lusor.GetAgentTasksRequest, requestOptions?: BaseRequestOptions): Promise<S>;
 }
 
+/** Reject wait options that would otherwise turn into an unbounded wait or a busy poll loop. */
+export function checkWaitOptions(options: { pollIntervalSeconds?: number; timeoutSeconds?: number }): void {
+    if (options.pollIntervalSeconds !== undefined && !Number.isFinite(options.pollIntervalSeconds)) {
+        throw new LusorError({ message: "pollIntervalSeconds must be a finite number of seconds." });
+    }
+    const timeoutSeconds = options.timeoutSeconds;
+    if (timeoutSeconds !== undefined && (typeof timeoutSeconds !== "number" || Number.isNaN(timeoutSeconds) || timeoutSeconds < 0)) {
+        throw new LusorError({ message: "timeoutSeconds must be 0, Infinity, or a positive number of seconds." });
+    }
+}
+
 /**
  * Wait for the task to stop changing status. `task.workspaceId` scopes every
  * status read to the workspace the task was started in. `readWith` names the
@@ -36,6 +47,7 @@ export async function waitForAgentTask<S extends { status: string } = Lusor.Agen
     options: AgentWaitOptions = {},
     readWith = "getAgentStatus",
 ): Promise<S> {
+    checkWaitOptions(options);
     const { pollIntervalSeconds = 2, timeoutSeconds = 900, ...requestOptions } = options;
     const intervalMs = Math.max(pollIntervalSeconds, 1) * 1000;
     const deadlineMs = timeoutSeconds > 0 ? Date.now() + timeoutSeconds * 1000 : null;
@@ -62,8 +74,7 @@ export async function waitForAgentTask<S extends { status: string } = Lusor.Agen
                   );
         if (STOP_POLLING.has(status.status)) return status;
         lastStatus = status.status;
-        if (deadlineMs !== null && Date.now() + intervalMs > deadlineMs) throw timedOut();
-        await pause(intervalMs, requestOptions.abortSignal);
+        await pauseUntilDeadline(intervalMs, deadlineMs, timedOut, requestOptions.abortSignal);
     }
 }
 
@@ -73,6 +84,7 @@ export async function runAgentTask(
     request: Lusor.AgentTaskInput,
     options: AgentWaitOptions = {},
 ): Promise<Lusor.AgentTaskStatus> {
+    checkWaitOptions(options);
     const started = await tasks.create(request, options);
     return waitForAgentTask(tasks, { id: started.id, workspaceId: request.workspaceId }, options);
 }
@@ -93,7 +105,12 @@ export async function readBefore<T>(
     callerSignal?: AbortSignal,
 ): Promise<T> {
     const remainingMs = deadlineMs - Date.now();
-    if (remainingMs <= 0) throw timedOut();
+    // A wait that slept until the deadline still gets one final status read.
+    // Bound it with the caller's abort and the request's own timeout, not a
+    // zero-ms wait deadline that would cancel a real network read at once.
+    if (remainingMs <= 0) {
+        return await read(callerSignal ?? new AbortController().signal);
+    }
     const controller = new AbortController();
     const forwardAbort = () => controller.abort(callerSignal?.reason);
     if (callerSignal?.aborted) forwardAbort();
@@ -133,4 +150,24 @@ export function pause(ms: number, signal: AbortSignal | undefined): Promise<void
         const timer = setTimeout(done, ms);
         signal?.addEventListener("abort", done, { once: true });
     });
+}
+
+/**
+ * Sleep until the next status read, using only the time left before the
+ * deadline. When less than one poll interval remains, sleep that leftover
+ * time so the wait can still do a final status read before timing out.
+ */
+export async function pauseUntilDeadline(
+    intervalMs: number,
+    deadlineMs: number | null,
+    timedOut: () => Error,
+    signal: AbortSignal | undefined,
+): Promise<void> {
+    if (deadlineMs === null) {
+        await pause(intervalMs, signal);
+        return;
+    }
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) throw timedOut();
+    await pause(Math.min(intervalMs, remainingMs), signal);
 }

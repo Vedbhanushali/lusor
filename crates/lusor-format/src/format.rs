@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use crate::app_names::trim_js_whitespace;
+use crate::app_names::is_js_whitespace;
 use crate::filter::{is_actionable, is_editable, is_interactive, matches_only};
 use crate::sanitize::sanitize_for_prompt;
 use crate::types::{
@@ -34,14 +34,20 @@ fn short_resource_id(resource_id: &str) -> &str {
     }
 }
 
+#[inline]
+fn has_label_content(text: &str) -> bool {
+    text.chars()
+        .any(|ch| !is_js_whitespace(ch) && ch != '\u{200B}')
+}
+
 fn display_text(node: &StructuredNode) -> String {
     if let Some(text) = node.text.as_deref() {
-        if !trim_js_whitespace(text).is_empty() {
+        if has_label_content(text) {
             return sanitize_for_prompt(text);
         }
     }
     if let Some(desc) = node.content_desc.as_deref() {
-        if !trim_js_whitespace(desc).is_empty() {
+        if has_label_content(desc) {
             return sanitize_for_prompt(desc);
         }
     }

@@ -24,7 +24,7 @@ Android에서 작업이 특정 브라우저를 지정하지 않았다면 해당 
 ## iPhone
 iPhone에서는 호출 한 번으로 웹 주소를 열 수 없습니다. 작업이 다른 브라우저를 지정하지 않았다면 Safari를 사용합니다.
 1. 브라우저를 엽니다: Safari는 `phone_open({app: "com.apple.mobilesafari"})`, Chrome은 `phone_open({app: "com.google.chrome.ios"})`.
-2. 새 탭을 엽니다. Safari에서는 오른쪽 하단의 탭 전환기(겹친 사각형 두 개)를 탭한 뒤 "+"를 누릅니다. Chrome에서는 탭 개수가 적힌 사각형 탭 전환기를 탭한 뒤 "+" 또는 New Tab을 누릅니다.
+2. 새 탭을 엽니다. Safari에서는 이 컨트롤에 접근하려면 일부 레이아웃에서는 하단 바의 "More" 버튼을, 다른 레이아웃에서는 오른쪽 하단의 탭 전환기(겹친 사각형 두 개)를 탭한 뒤 "+"를 눌러야 합니다. 하단 바를 읽고 표시된 쪽을 사용합니다. Chrome에서는 탭 개수가 적힌 사각형 탭 전환기를 탭한 뒤 "+" 또는 New Tab을 누릅니다.
 3. 주소창을 탭해 주소를 입력하고 `phone_press({key: "Enter"})`로 이동합니다.
 
 - Safari 주소창은 기본적으로 화면 하단에 있지만 일부 기기에서는 상단에 있으므로 라벨(Address 또는 "Search or enter website name")로 찾습니다. Chrome 주소창은 상단에 있습니다.
@@ -46,6 +46,8 @@ Lusor 앱이나 사이트(`lusor.ai` 또는 모든 하위 도메인)가 열린 �
 ## 참고 가이드
 - [references/android-chrome.ko.md](references/android-chrome.ko.md): Android에서 Chrome의 시크릿(Incognito) 사용, 탭 닫기, 데스크톱 사이트 확인, 페이지 내 찾기(Find in page)를 하기 전에, 또는 스냅샷에서 페이지가 비어 보일 때 읽습니다.
 - [references/android-saved-pages-and-downloads.ko.md](references/android-saved-pages-and-downloads.ko.md): Android에서 Chrome의 북마크, 읽기 목록 페이지, 방문 기록 항목, 다운로드를 저장하거나 찾거나 삭제하기 전에, 또는 이전 탭으로 돌아가야 할 때 읽습니다.
+- [references/ios-safari.ko.md](references/ios-safari.ko.md): iPhone에서 Safari의 개인 정보 보호 탐색(Private Browsing) 사용, 탭 닫기, 페이지 내 텍스트 찾기, 북마크, 읽기 목록 항목, 방문 기록을 저장하거나 찾기 전에 읽습니다.
+- [references/ios-safari-tabs-and-reopening.ko.md](references/ios-safari-tabs-and-reopening.ko.md): iPhone에서 주소를 열기 전, 이전에 열어 둔 페이지로 돌아가기 전, 닫은 탭을 다시 열기 전, 또는 Safari에서 다운로드를 찾기 전에 읽습니다.
 
 ## 보고 전 확인
 페이지 로드를 기다린 뒤 주소창이 요청한 사이트인지 확인하고, 화면 내용을 읽어 그대로 보고합니다.
