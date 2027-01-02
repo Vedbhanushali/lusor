@@ -20,6 +20,15 @@
 ## iOS 26에서 검색창은 하단에 고정됩니다
 iOS 26에서 기본 목록의 검색창은 목록 맨 위의 필드가 아니라 옆에 `"Dictate"` 버튼이 있는 화면 하단의 플로팅 바입니다. 맨 위를 포함한 모든 스크롤 위치에서 트리에 있으므로 화면으로 스크롤해 끌어올 필요가 없습니다. 또한 목록의 끝 위에 놓이므로 마지막 행이 그 뒤에 있을 수 있습니다. 이전 빌드에서는 필드가 대신 맨 위에 있으므로, 어느 레이아웃이라고 단정하지 말고 화면을 읽습니다.
 
+## 그 검색창에 도달하는 방법과 이름 지정이 실패하는 이유
+기본 목록에는 `"Search"`라는 이름의 요소가 두 개 있습니다: 하단 플로팅 필드와 Search and Look Up을 여는 실제 설정 행입니다. iOS 26.5에서는 둘 다 모든 스크롤 위치에서 트리에 있으며, 맨 위로 스크롤했을 때 행은 목록 중간에 있고 맨 아래로 스크롤했을 때는 내비게이션 바 바로 아래에 있으므로, 스크롤을 내린 상태에서만 생기는 조건이 아닙니다.
+
+함정은 이름으로 지정해도 실패하지 않는다는 점입니다. `"Search"`에 대한 선택자는 성공을 보고하고 Search 설정 페이지를 열어, 에이전트가 검색어를 입력하고 있다고 믿는 동안 Show Recent Searches와 Show Related Content에 도달하게 합니다. 필드에는 이름이 아니라 역할이 `search`인 요소의 참조로 도달합니다. 그 참조를 탭하면 필드에 포커스가 가고, 이후 필드는 검색어를 자기 값으로 가집니다.
+
+검색 오버레이가 열려 있는 동안 기본 목록 전체가 그 뒤의 트리에 남아 있고 모든 행은 여전히 주소 지정이 가능하므로, 아래의 목록이 아니라 오버레이를 읽고 있는지 확인합니다. 빈 결과는 텍스트 노드 하나로 읽히고, 그 안의 검색어는 곧은 따옴표가 아니라 굽은 따옴표로 감싸이므로, 어떤 비교든 검색 필드의 값으로 만듭니다.
+
+Simulator에서는 이 필드를 아예 사용하지 않습니다. 검색은 기본 목록의 두 번째 행인 `"General"`과, 모두 존재하며 같은 세션에서 직접 열었던 `"Accessibility"`, `"Motion"`, `"Reduce Motion"`에 대해 `"No Results"`를 반환했습니다. Simulator에는 색인이 비어 있으므로 검색 결과만으로 설정이 없다는 것을 보여 줄 수 없습니다. 대신 목록을 탐색하고, 결론을 내리기 전에 스크롤합니다.
+
 ## 뒤로 가기, 그리고 여기서 가린 상태 힌트의 의미
 설정 앱은 마지막으로 떠났던 페이지와 스크롤 위치에서 다시 열리므로, 앱을 여는 것이 기본 목록에 있는 것과 같지 않습니다. 페이지의 첫 번째 요소로 뒤로 이동합니다. 이 요소는 `"Back"`이 아니라 부모 페이지 이름이 붙은 버튼입니다(`"Settings"`, `"General"`, `"Accessibility"`). 목록이 내비게이션 바 아래로 스크롤되면 이 버튼은 그 뒤에 있는 셀에 의해 가려진 것으로 보고됩니다. 이 힌트는 이 버튼에 정확하지 않습니다: 참조로 탭하면 정상적으로 작동합니다.
 
@@ -32,6 +41,6 @@ Simulator에는 라디오, 배터리, 로그인한 계정이 없으며 설정 �
 ## iOS 27.3 차이점
 iCloud에서 로그아웃한 상태의 iOS 27.3.0을 실행하는 iPhone 16에서 읽기 전용으로 검증했습니다. 위의 주요 함정은 여전히 유효합니다: 옆에 `"Dictate"`가 있는 하단 플로팅 `"Search"` 바는 모든 스크롤 위치에 존재하며 가장 낮게 보이는 행과 겹치고, 화면에 있는 행만 트리에 나타나며, 뒤로 가기 버튼은 부모 페이지 이름이 붙습니다(`"Settings"`, `"General"`, `"Accessibility"`). 값 행은 `"Label, Value"` 이름을 가지며(예: `"iOS Version, 27.3"`, `"Model Name, iPhone 16"`, `"Capacity, 64 GB"`, `"Available, 42.99 GB"`, `"VoiceOver, Off"`, `"Hover Text, Off"`), 행은 대소문자가 섞인 내부 식별자를 노출합니다(예: `SW_VERSION_SPECIFIER`, `ProductModelName`, `REDUCE_MOTION`, `com.apple.settings.*`). iOS 27.3의 주요 차이점은 다음과 같습니다:
 
-- 스크롤 시 중복되는 `"Search"` 라벨: 기본 목록을 아래로 스크롤하면 하단 플로팅 `"Search"` 바와 함께 `"Search"` 설정 행(`com.apple.settings.search`)이 나타나므로, 트리에 `"Search"`라는 이름의 요소 두 개가 동시에 나타납니다. 어느 쪽이든 참조로 엽니다.
+- 중복되는 `"Search"` 라벨: 기본 목록에는 하단 플로팅 `"Search"` 바와 함께 `"Search"` 설정 행(`com.apple.settings.search`)이 노출됩니다. 검색 필드에는 이름 `"Search"`가 아니라 역할이 `search`인 요소의 ref로 도달합니다.
 - 평탄화된 행과 다중 요소 행: iOS 빌드와 접근성 드라이버에 따라 하위 페이지 행과 스위치 행이 별도의 셀, 버튼, 스위치 노드 대신 단일 요소로 평탄화될 수 있습니다(예: Reduce Motion이 라벨 `"Reduce Motion"`, 식별자 `REDUCE_MOTION`, 값 0 또는 1을 가진 하나의 버튼으로). 새 스냅샷을 읽고 참조로 탭하는 것은 두 경우 모두에서 안정적으로 작동합니다.
-- 실제 기기에 있는 행: Wi-Fi, Bluetooth, Cellular, Battery, Notifications, Focus, Screen Time, Passcode, General > Software Update, General > iPhone Storage가 iOS 27.3에 나타납니다. 햅틱 하드웨어가 없는 기기에서는 `"Sounds & Haptics"`가 `"Sounds"`로 나타날 수 있습니다.
+- 실제 기기에 있는 행: Wi-Fi, Bluetooth, Cellular, Battery, Notifications, Focus, Screen Time, Passcode, General > Software Update, General > iPhone Storage가 iOS 27.3에 나타납니다. 일부 빌드에서는 `"Sounds & Haptics"`가 `"Sounds"`로 나타날 수 있습니다.
