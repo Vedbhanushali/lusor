@@ -9,9 +9,23 @@ author: zenthiccc
 
 # Snapshot and navigation rules
 
-Use `phone snapshot` (full tree, without `-i`) when locating lists or reminder rows. On iOS 27, list names and reminder titles are exposed as `StaticText` rather than `Button` or `Cell`, so `phone snapshot -i` omits them.
+Use `phone snapshot` (full tree, without `-i`) when locating lists or reminder rows. On iOS 27, list names and reminder titles are exposed as `StaticText` rather than `Button` or `Cell`, so `phone snapshot -i` omits them. On iOS 26 they are `Cell` rows that `-i` keeps, so check which version you are on before trusting either rule. The smart-list group above `My Lists` is a cell named with a per-install UUID, so it can never be matched by name.
 
 Read fresh state after each transition. On `stale_ref`, use the returned screen and its current `ref` and `seq`, and check what already happened before acting. After typing, the keyboard switches case about a second later and changes `seq`, so wait about 1 second and take a fresh snapshot before tapping `Done` or a search result.
+
+# iOS 26 differences
+
+Checked on an iPhone 17 Pro Simulator running iOS 26.5, English UK, signed out of iCloud. Two things differ from the iOS 27 steps below, and both change what an agent should do.
+
+**A due date is one tap, not a switch swipe.** The inline editor carries a `Quick bar` whose `Date & Time` button opens a short menu of `Custom`, `Next Week`, `Next Weekend`, `Tomorrow`, `Today` and `None`. Each button's label already holds the resolved date, such as `Tomorrow, Sunday, 3 January`, so read the date off the label and check it against the request before tapping rather than working the date out yourself. The current setting is the one button carrying `selected`, which is `None` on a new reminder. `Edit Details` is still in the editor on this version, but a due date does not need it, and the trailing-switch swipe below is an iOS 27 workaround that was not required here. `Flag` and `Photos` in the Quick bar stayed disabled throughout, with and without a title.
+
+**Setting the first due date raises a gate that cannot be declined.** A full-screen `Never Miss a Reminder` sheet appears whose only control is `Continue`, which leads on to the system notification prompt. There is no `Not Now` and no close button, a downward swipe does not dismiss it, and it survives going to the Home screen and relaunching the app. While it is up the app beneath it is inert, and this is the part that will mislead an agent: tapping a reminder row underneath still returns `ok` and changes nothing, so a step reports success while doing nothing.
+
+The reminder is already saved by the time the gate appears, title and due date included, so the writing part of the task is done. Do not tap `Continue`. That is a notification permission and it belongs to the person. Report what was saved and hand the gate back to them.
+
+Backgrounding the app commits an open inline edit. After a trip to the Home screen and a relaunch the reminder had saved with its title, its incomplete state and its due date, without `Done` ever being tapped.
+
+Completing a reminder, searching and priority were not rechecked on iOS 26, because the gate above blocks the app and clearing it needs the notification prompt answered.
 
 # Add one reminder
 
