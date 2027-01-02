@@ -1297,3 +1297,52 @@ describe("send-guard AutoCompleteTextView support", () => {
     expect(sameSendScreen(makeTree("Search"), makeTree("Wi-Fi"))).toBe(true);
   });
 });
+
+describe("send-guard SMS_SEND_LABEL linear-time matching", () => {
+  const buttonTree = (label: string) => [
+    '<FrameLayout />  [0,0][1080,2400]',
+    `    [1]<Button /> ${JSON.stringify(label)}  [800,1900][1040,2020]`,
+  ].join("\n");
+
+  test("matches valid SMS/MMS SIM and Slot label variants and rejects non-send labels", () => {
+    for (const label of [
+      "SMS",
+      "MMS",
+      "  sms  ",
+      "SIM 1 SMS",
+      "SIM1SMS",
+      "SIM 1 - SMS",
+      "SIM 1: MMS",
+      "Slot 2 · SMS",
+      "Slot 2/MMS",
+      "SMS 1",
+      "SMS1",
+      "SMS (SIM 1)",
+      "SMS ( Slot 2 )",
+      "MMS - SIM 2",
+      "SMS · 1",
+      "SMS/2",
+      "SMS SIM 1",
+    ]) {
+      expect(sendLikeCall("tap_element", { index: 1 }, buttonTree(label)), label).not.toBeNull();
+    }
+    for (const label of ["SMS settings", "SMS 1x", "SIM SMS", "SMS ()", "SMS - "]) {
+      expect(sendLikeCall("tap_element", { index: 1 }, buttonTree(label)), label).toBeNull();
+    }
+  });
+
+  test("rejects adversarial whitespace and NBSP labels without backtracking", () => {
+    const adversarial = [
+      `sms${" ".repeat(10_000)}x`,
+      `sms${"\u00a0".repeat(10_000)}x`,
+      `sim${" ".repeat(5_000)}1${" ".repeat(5_000)}sms${" ".repeat(5_000)}x`,
+      `mms - ${" ".repeat(10_000)}slot${" ".repeat(10_000)}x`,
+    ];
+    expect(sendLikeCall("tap", { x: 920, y: 1960 }, buttonTree("SMS"))).not.toBeNull();
+    const start = performance.now();
+    for (const label of adversarial) {
+      expect(sendLikeCall("tap", { x: 920, y: 1960 }, buttonTree(label))).toBeNull();
+    }
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+});

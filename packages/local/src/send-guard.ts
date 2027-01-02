@@ -67,12 +67,14 @@ const PAY_SCREEN_HINDI = hindiWords([
 const PAY_CONFIRM_HINDI = hindiWords(["पुष्टि\\s+करें", "जारी\\s+रखें", "आगे\\s+ब(?:ढ\\u093C?|\\u095D)ें", "पूरा\\s+करें"]);
 const PAY_NAV_HINDI = new RegExp(`^(?:वापस|रद्द|बंद|बदलें|हटाएं|हटाएँ|सहायता|मदद|विवरण|मेन्यू|मेनू)${HI_END}`, "u");
 
-const SMS_SEND_LABEL = /^\s*(?:(?:sim|slot)\s*\d+\s*[-:·/]?\s*)?(?:sms|mms)(?:\s*(?:\(\s*(?:sim|slot)\s*\d+\s*\)|[-:·/]?\s*(?:sim|slot)?\s*\d+))?\s*$/i;
+// INVARIANT: collapsed whitespace (at most one space per boundary) keeps SMS_SEND_LABEL linear-time with no backtracking.
+const SMS_SEND_LABEL = /^(?:(?:sim|slot) ?\d+(?: ?[-:·/] ?| )?)?(?:sms|mms)(?: ?(?:\( ?(?:sim|slot) ?\d+ ?\)|(?:[-:·/] ?)?(?:(?:sim|slot) ?)?\d+))?$/i;
+const isSmsSendLabel = (t: string) => SMS_SEND_LABEL.test(t.trim().replace(/\s+/g, " "));
 const isCjkSendText = (t: string, re: RegExp) => CJK_OR_HANGUL.test(t) && nonSpaceLen(t) <= CJK_SENTENCE_MAX_CHARS && re.test(t);
 const isHindiSendText = (t: string, re: RegExp) => DEVANAGARI.test(t) && wordCount(t) <= HINDI_LABEL_MAX_WORDS && re.test(t);
 const isSendWord = (t: string) => SEND_LATIN.test(t) || isCjkSendText(t, SEND_CJK) || isHindiSendText(t, SEND_HINDI);
 const isSendControlWord = (t: string) => SEND_CONTROL_LATIN.test(t) || isCjkSendText(t, SEND_CONTROL_CJK) || isHindiSendText(t, SEND_CONTROL_HINDI);
-const isSendText = (t: string) => isSendWord(t) || SMS_SEND_LABEL.test(t);
+const isSendText = (t: string) => isSendWord(t) || isSmsSendLabel(t);
 const SEND_ID = /send/i;
 const DONE_LABEL = /^\s*(?:done|완료|完了|完成|listo|terminé|fertig|concluído|pronto)\s*$/iu;
 const EDITABLE = /edittext|autocompletetextview|textfield|textview\b.*editable|searchfield|securetextfield|textarea/i;
@@ -201,7 +203,7 @@ const TRAILING_BREAK = /[\r\n]\s*$/;
 const isCompactLabel = (t: string) =>
   wordCount(t) <= 4 && (!CJK_OR_HANGUL.test(t) || nonSpaceLen(t) <= CJK_SHORT_MAX_CHARS);
 const sendControlVisible = (all: Line[]) => all.some((l) => !EDITABLE.test(l.raw) &&
-  (SEND_ID.test(l.id) || l.texts.some((t) => SMS_SEND_LABEL.test(t) || (isCompactLabel(t) && isSendControlWord(t)))));
+  (SEND_ID.test(l.id) || l.texts.some((t) => isSmsSendLabel(t) || (isCompactLabel(t) && isSendControlWord(t)))));
 const lineName = (l: Line) => l.raw.replace(/^\s*\[\d+\]\s*/, "").replace(ANDROID_BOUNDS, "").replace(IOS_FRAME, "").replace(/\s+/g, " ").replace(/\s*,\s*,/g, ",").trim().slice(0, 120);
 
 const isDescendant = (idx: number, ancestorIdx: number, tree: TreeIndex) =>
@@ -278,13 +280,13 @@ function strippedLabelRemainder(label: string, childTexts: readonly string[]): s
 }
 
 function isShortActionText(label: string, childTexts: readonly string[]): boolean {
-  if (SMS_SEND_LABEL.test(label) || isCompactLabel(label)) return true;
+  if (isSmsSendLabel(label) || isCompactLabel(label)) return true;
   const remainder = strippedLabelRemainder(label, childTexts);
   return remainder !== null && isCompactLabel(remainder);
 }
 
 function isShortSendLabel(label: string, childTexts: readonly string[]): boolean {
-  if (SMS_SEND_LABEL.test(label)) return true;
+  if (isSmsSendLabel(label)) return true;
   if (isCompactLabel(label) && isSendWord(label)) return true;
   const remainder = strippedLabelRemainder(label, childTexts);
   return remainder !== null && isCompactLabel(remainder) && isSendText(remainder);
