@@ -24,16 +24,16 @@ Settings > Apps > Safari > Tabs offers Bottom, Top and Compact layouts. Those th
 4. Type the address and submit it.
 
 - Never tap "Turn On Locked Private Browsing". It puts Private Browsing behind Face ID or the passcode, and you must never type the person's passcode, so it would lock you out of every later private tab. It also changes a setting the task did not ask for.
-- The "Private Browsing" heading only shows on the empty start page. Once a page loads it is gone. To confirm you are private, open "More" then "All Tabs" and read the tab group button: it reads "Private, Tab Group" and carries selected.
-- The tab switcher can show a "Quickly Access All Tabs" notice the first time. It has its own "Close" button alongside each open tab's "Close" button, so a text selector for "Close" is ambiguous. Take a snapshot and tap the ref of the notice's own "Close" button, not a tab's "Close" button.
+- The "Private Browsing" heading only shows on the empty start page. Once a page loads it is gone. To confirm you are private on iOS 26.5, open "More" then "All Tabs" and read the tab group button: it reads "Private, Tab Group" and carries selected. On iOS 27.3, open "Tabs" on the bottom bar; see [iOS 27.3 differences](#ios-273-differences).
+- The tab switcher can show a "Quickly Access All Tabs" notice the first time. It has its own "Close" button, and on iOS 26.5 each open tab also has a "Close" button, so a text selector for "Close" is ambiguous. Take a snapshot and tap the ref of the notice's own "Close" button, not a tab's "Close" button.
 
 ## Closing tabs
 Closing a tab can lose a form or a page the person still needs. Close only what the task names.
 
-- Open "More" then "All Tabs". Each open tab is a button titled with the page title, and each has its own separate button named "Close".
-- Two tabs on the same site carry the same title, so a text selector matches both and fails as ambiguous. The close buttons are all named "Close", so with N tabs open that name matches N times. Take a snapshot and tap the ref of the exact close button.
-- The count reads back from the tab group button. It goes from "2 Tabs, Tab Group" to "1 Tab, Tab Group" after one closes. The label is singular at one tab, so match on "Tab Group" and read the number, rather than matching the word "Tabs".
-- Tap "Done" to go back to the page.
+- On iOS 26.5, open "More" then "All Tabs". Each open tab is a button titled with the page title, and each has its own separate button named "Close". On iOS 27.3, open "Tabs" on the bottom bar; open tab cards in Tab Overview may not expose separate top-level "Close" button nodes in the tree. See [iOS 27.3 differences](#ios-273-differences).
+- Two tabs on the same site carry the same title, so a text selector matches both and fails as ambiguous. On iOS 26.5, the close buttons are all named "Close", so with N tabs open that name matches N times. Take a snapshot and tap the ref of the exact close button.
+- The count reads back from the tab group button. It goes from "2 Tabs, Tab Group" to "1 Tab, Tab Group" after one closes. Read the full label from a snapshot instead of using a fragment selector for "Tab Group" or "Tabs", because text selectors match whole labels.
+- On iOS 26.5, tap "Done" to go back to the page.
 
 ## Find on page
 On iOS 26.5, Safari does not expose a control named "Find on Page" (a selector for that name finds nothing); on iOS 27.3, "Page Menu" exposes "Find on Page" directly and closes the find bar with "Close".

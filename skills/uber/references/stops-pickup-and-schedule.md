@@ -84,7 +84,7 @@ first.
 ## Report
 
 Give the stops in order, destination, date and time, and each price as shown.
-Include the pickup address only when the task asks for it or asks you to confirm
-a pickup change, matching the top-level Uber skill rule. Prices change within
-minutes, so compare routes close together. Leave out saved places, recent
-addresses and the distance shown beside results.
+Include the pickup address only when the task explicitly asks for it, matching
+the top-level Uber skill rule. Prices change within minutes, so compare routes
+close together. Leave out saved places, recent addresses and the distance shown
+beside results.
