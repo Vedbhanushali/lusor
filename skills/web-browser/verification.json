@@ -44,6 +44,15 @@
       "device": "iPhone 16",
       "os_version": "iOS 27.3.0",
       "app_version": "Safari (iOS 27.3.0)"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Signed-out read-only Safari check covering duplicate URL tab switching, disabled Back on a tab's first page, title-only tab cards and N Tabs/1 Tab group button, Recently Closed Tabs and Clear All on the Start Page, and Page Menu entries confirming no Downloads item",
+      "platform": "ios",
+      "device": "iPhone 16",
+      "os_version": "iOS 27.3.0",
+      "app_version": "Safari (iOS 27.3.0)"
     }
   ]
 }
