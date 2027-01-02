@@ -25,7 +25,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::interact::Frame;
-use crate::uiautomator::{has_active_window, parse_uiautomator_hierarchy, ScreenSize};
+use crate::uiautomator::{
+    active_split_pane, has_active_window, parse_uiautomator_hierarchy, ScreenSize,
+};
 
 const START_ADB_HINT: &str = "Start the adb server (adb start-server) and reconnect your Android phone over Wi-Fi (adb connect or Wireless Debugging), USB, or an Android Emulator.";
 const DEFAULT_ADB_TIMEOUT: Duration = Duration::from_secs(20);
@@ -38,9 +40,9 @@ const FORM_FACTOR_PROBE_CMD: &str = r#"echo "ch=$(getprop ro.build.characteristi
 /// Fixed `adb shell` command that reads the current resumed Android activity.
 pub const ANDROID_FOREGROUND_COMMAND: &str =
     "dumpsys activity activities | grep -m1 -E 'topResumedActivity=|mResumedActivity:'";
-/// Fixed `adb shell` command that reads the current size of each logical Android display.
+/// Fixed `adb shell` command that reads display sizes and split/multi-window task modes.
 pub const ANDROID_DISPLAY_SIZE_COMMAND: &str =
-    "dumpsys window displays | grep -E 'mDisplayId=|cur='";
+    "dumpsys window displays | grep -E 'mDisplayId=|cur=|mode=(multi-window|split-screen-)'";
 /// Fixed `adb shell` command that reads where the on-screen keyboard is on each Android display.
 pub const ANDROID_SOFT_KEYBOARD_COMMAND: &str =
     "dumpsys window displays | grep -E 'mDisplayId=|InsetsSource .*type=(ime|ITYPE_IME) '";
@@ -1348,6 +1350,35 @@ pub fn parse_current_display_size(stdout: &str) -> Option<ScreenSize> {
     None
 }
 
+// Use positive task-mode detection on display 0 so single-app, legacy, PiP,
+// freeform, and wm-size fallback swipes stay free of extra uiautomator dumps.
+fn may_have_split_panes(stdout: &str) -> bool {
+    let mut primary = true;
+    for line in stdout.lines() {
+        if let Some((_, id)) = line.split_once("mDisplayId=") {
+            let digits = id.bytes().take_while(u8::is_ascii_digit).count();
+            primary = &id[..digits] == "0";
+        }
+        if !primary {
+            continue;
+        }
+        let mut visible = false;
+        let mut split_mode = false;
+        for token in line.split_whitespace() {
+            let token = token.trim_matches(['{', '}']);
+            if token == "visible=true" {
+                visible = true;
+            } else if token == "mode=multi-window" || token.starts_with("mode=split-screen-") {
+                split_mode = true;
+            }
+        }
+        if visible && split_mode {
+            return true;
+        }
+    }
+    false
+}
+
 /// Parses whether a text field is connected to the keyboard from [`ANDROID_TEXT_INPUT_COMMAND`]
 /// output.
 ///
@@ -2582,11 +2613,15 @@ fn strip_xml_prolog(raw: &str) -> &str {
 }
 
 fn extract_direct_ui_xml(raw: &str) -> Option<&str> {
+    let xml = complete_ui_xml(raw)?;
+    (!xml.starts_with("<displays") || has_active_window(xml)).then_some(xml)
+}
+
+fn complete_ui_xml(raw: &str) -> Option<&str> {
     let body = strip_xml_prolog(raw);
     if body.starts_with("<displays") {
         let end = body.rfind("</displays>")?;
-        let xml = &body[..end + "</displays>".len()];
-        return has_active_window(xml).then_some(xml);
+        return Some(&body[..end + "</displays>".len()]);
     }
     if body.starts_with("<hierarchy") {
         let end = body.rfind("</hierarchy>")?;
@@ -2892,15 +2927,23 @@ impl AdbClient {
     ///
     /// Returns an error if both reads fail.
     pub fn current_display_size(&self) -> Result<ScreenSize, AdbError> {
-        let current = self
+        self.display_state().map(|(size, _)| size)
+    }
+
+    fn display_state(&self) -> Result<(ScreenSize, bool), AdbError> {
+        let output = self
             .run_raw_with_timeout(
                 &["shell", ANDROID_DISPLAY_SIZE_COMMAND],
                 "shell dumpsys window displays",
                 self.timeout.min(DISPLAY_SIZE_TIMEOUT),
             )
-            .ok()
-            .and_then(|out| parse_current_display_size(&String::from_utf8_lossy(&out.stdout)));
-        current.map_or_else(|| self.wm_size(), Ok)
+            .ok();
+        let text = output
+            .as_ref()
+            .map(|out| String::from_utf8_lossy(&out.stdout))
+            .unwrap_or_default();
+        let size = parse_current_display_size(&text).map_or_else(|| self.wm_size(), Ok)?;
+        Ok((size, may_have_split_panes(&text)))
     }
 
     /// Reads where the on-screen keyboard is, or `None` when it is closed.
@@ -3898,7 +3941,12 @@ impl AdbClient {
         )))
     }
 
-    /// Performs a centered directional swipe scaled by `amount` of the display dimension.
+    /// Performs a centered directional swipe within the display or active split-screen pane.
+    ///
+    /// When display 0 positively reports a visible `multi-window` or `split-screen-*` task,
+    /// checks a window dump for a divider on display 0. If `uiautomator` fails or truncates
+    /// (for example on an animating pane), falls back to the full display bounds. Complete
+    /// dumps with a divider but ambiguous or invalid active-pane bounds still stop the gesture.
     ///
     /// Reads rotated display dimensions from [`Self::current_display_size`] (falling back to
     /// [`Self::wm_size`]), clamps `amount` to `0.1..=0.9`
@@ -3912,20 +3960,59 @@ impl AdbClient {
     /// # Errors
     ///
     /// Returns [`AdbError::InvalidInput`] if `amount` is not finite, or an [`AdbError`] if
-    /// reading display size or dispatching the swipe fails.
+    /// reading display size, validating complete split-screen bounds, or dispatching the swipe fails.
     pub fn swipe_direction(
         &self,
         direction: SwipeDirection,
         amount: Option<f32>,
         duration_ms: Option<u32>,
     ) -> Result<(), AdbError> {
-        let screen = self.current_display_size()?;
-        let (x1, y1, x2, y2) = swipe_direction_points(screen, direction, amount)?;
+        let (screen, possible_split) = self.display_state()?;
+        let pane = if possible_split {
+            match self.run_raw(
+                &["exec-out", "uiautomator", "dump", "--windows", "/dev/tty"],
+                "exec-out uiautomator dump --windows",
+            ) {
+                Ok(windows) => {
+                    let xml = String::from_utf8_lossy(&windows.stdout);
+                    // Fall back to full display bounds if uiautomator cannot settle or truncates.
+                    match complete_ui_xml(&xml) {
+                        Some(xml) => {
+                            active_split_pane(xml).map_err(|msg| AdbError::Parse(msg.into()))?
+                        }
+                        None => None,
+                    }
+                }
+                Err(_) => None,
+            }
+        } else {
+            None
+        };
+        let (size, left, top) = if let Some(b) = pane {
+            // Below four pixels, rounding the 85% endpoint can reach the exclusive edge.
+            if b.left < 0
+                || b.top < 0
+                || i64::from(b.right) > i64::from(screen.width)
+                || i64::from(b.bottom) > i64::from(screen.height)
+                || b.right.saturating_sub(b.left) < 4
+                || b.bottom.saturating_sub(b.top) < 4
+            {
+                return Err(AdbError::Parse("invalid active split-screen bounds".into()));
+            }
+            (
+                ScreenSize::new(b.right.abs_diff(b.left), b.bottom.abs_diff(b.top)),
+                b.left,
+                b.top,
+            )
+        } else {
+            (screen, 0, 0)
+        };
+        let (x1, y1, x2, y2) = swipe_direction_points(size, direction, amount)?;
         self.swipe(
-            x1,
-            y1,
-            x2,
-            y2,
+            left + x1,
+            top + y1,
+            left + x2,
+            top + y2,
             duration_ms.unwrap_or(DEFAULT_SWIPE_DURATION_MS),
         )
     }
@@ -4446,6 +4533,131 @@ esac"#,
         );
     }
 
+    #[test]
+    fn swipe_skips_window_dump_unless_split_mode_is_visible() {
+        assert!(!may_have_split_panes(""));
+        assert!(!may_have_split_panes("mDisplayId=0\ncur=1080x2400"));
+        assert!(!may_have_split_panes(
+            "visible=true visibleRequested=true mode=fullscreen"
+        ));
+        assert!(!may_have_split_panes("visible=true mode=pinned"));
+        assert!(!may_have_split_panes("visible=true mode=freeform"));
+        assert!(!may_have_split_panes("visible=false mode=multi-window"));
+        assert!(!may_have_split_panes(
+            "visible=false mode=split-screen-primary"
+        ));
+        assert!(!may_have_split_panes(
+            "Display: mDisplayId=1\n Task{ visible=true mode=multi-window}"
+        ));
+        assert!(may_have_split_panes(
+            "Display: mDisplayId=0\n Task{ visible=true mode=multi-window}"
+        ));
+        assert!(may_have_split_panes(
+            "visible=true mode=split-screen-primary"
+        ));
+        assert!(may_have_split_panes("mode=multi-window visible=true"));
+        assert!(may_have_split_panes(
+            "visible=true mode=fullscreen\nvisible=true mode=split-screen-secondary"
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn display_size_command_uses_grep_e_for_split_modes() {
+        assert!(!ANDROID_DISPLAY_SIZE_COMMAND.contains("grep -oE"));
+        let command =
+            format!("dumpsys() {{ printf '%s\\n' \"$FIXTURE\"; }}\n{ANDROID_DISPLAY_SIZE_COMMAND}");
+        for (task, needs_dump) in [
+            ("visible=true visibleRequested=true mode=fullscreen", false),
+            ("visible=true mode=pinned", false),
+            ("visible=true mode=freeform", false),
+            ("visible=false mode=split-screen-primary", false),
+            ("visible=true mode=multi-window", true),
+            ("mode=multi-window visible=true", true),
+            ("visible=true mode=split-screen-secondary", true),
+        ] {
+            let fixture = format!(
+                "  Display: mDisplayId=0 rootTasks=2\n    init=1080x2400 cur=1080x2400\n    * Task{{ {task}}}"
+            );
+            let output = Command::new("sh")
+                .args(["-c", &command])
+                .env("FIXTURE", fixture)
+                .output()
+                .expect("run display filter");
+            assert!(output.status.success());
+            let text = String::from_utf8(output.stdout).unwrap();
+            assert_eq!(
+                parse_current_display_size(&text),
+                Some(ScreenSize::new(1080, 2400))
+            );
+            assert_eq!(may_have_split_panes(&text), needs_dump, "{task}: {text}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn swipe_direction_scopes_gestures_to_the_active_split_pane() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("calls");
+        let xml = dir.path().join("windows");
+        let stub = write_stub_adb(
+            dir.path(),
+            &format!(
+                r#"
+case "$*" in
+  *"dumpsys window displays"*) printf 'Display: mDisplayId=0\n cur=2400x2400\n Task{{ visible=true mode=fullscreen}}\n Task{{ visible=true mode=multi-window}}\n' ;;
+  *"uiautomator dump --windows"*)
+    if [ -f "{0}.fail" ]; then
+      echo "ERROR: could not get idle state"
+      exit 1
+    fi
+    cat "{0}" ;;
+  *"input swipe"*) echo "$*" >> "{1}" ;;
+esac"#,
+                xml.display(),
+                log.display()
+            ),
+        );
+        let client = AdbClient::new("emulator-5554").with_adb_path(stub.display().to_string());
+        let divider = r#"<window type="TYPE_SPLIT_SCREEN_DIVIDER"/>"#;
+        let bottom =
+            r#"<window active="true" type="TYPE_APPLICATION" bounds="[0,1183][1080,2400]"/>"#;
+        let right =
+            r#"<window type="TYPE_APPLICATION" bounds="[1183,0][2400,1080]" active="true"/>"#;
+        let send = |windows: &str, other: &str, direction| {
+            std::fs::write(&xml, format!(r#"<displays><display id="1">{other}</display><display id="0">{windows}</display></displays>"#)).unwrap();
+            client.swipe_direction(direction, None, None)
+        };
+        send(&format!("{bottom}{divider}"), right, SwipeDirection::Up).unwrap();
+        send(&format!("{divider}{right}"), bottom, SwipeDirection::Left).unwrap();
+        send(bottom, divider, SwipeDirection::Down).unwrap();
+        for invalid in [
+            String::new(),
+            format!("{bottom}{right}"),
+            bottom.replace("1183", "2500"),
+            bottom.replace("1080", "3000"),
+        ] {
+            assert!(send(&format!("{divider}{invalid}"), right, SwipeDirection::Right).is_err());
+        }
+        // Truncated or failing uiautomator dumps fall back to full display bounds.
+        std::fs::write(&xml, "<displays><display id='0'>").unwrap();
+        client
+            .swipe_direction(SwipeDirection::Up, None, None)
+            .expect("truncated dump falls back");
+        std::fs::write(format!("{}.fail", xml.display()), "1").unwrap();
+        client
+            .swipe_direction(SwipeDirection::Up, None, None)
+            .expect("failed dump falls back");
+        let calls = std::fs::read_to_string(log).unwrap();
+        let swipes: Vec<_> = calls.lines().collect();
+        assert_eq!(swipes.len(), 5);
+        assert!(swipes[0].ends_with("input swipe 540 2126 540 1457 300"));
+        assert!(swipes[1].ends_with("input swipe 2126 540 1457 540 300"));
+        assert!(swipes[2].ends_with("input swipe 1200 540 1200 1860 300"));
+        assert!(swipes[3].ends_with("input swipe 1200 1860 1200 540 300"));
+        assert!(swipes[4].ends_with("input swipe 1200 1860 1200 540 300"));
+    }
+
     #[cfg(unix)]
     #[test]
     fn swipe_direction_uses_rotated_current_display_size_in_landscape() {
@@ -4455,8 +4667,9 @@ esac"#,
             dir.path(),
             &format!(
                 r#"printf '%s\n' "$*" >> "{}"
+case "$*" in *"uiautomator dump --windows"*) echo "ERROR: could not get idle state"; exit 1 ;; esac
 case "$*" in
-*"dumpsys window displays"*) printf '  Display: mDisplayId=0 rootTasks=1\n    init=1080x2400 450dpi cur=2400x1080 app=2187x1080\n' ;;
+*"dumpsys window displays"*) printf '  Display: mDisplayId=0 rootTasks=1\n    init=1080x2400 450dpi cur=2400x1080 app=2187x1080\n Task{{ visible=true mode=fullscreen}}\n Task{{ visible=false mode=multi-window}}\n Display: mDisplayId=1\n Task{{ visible=true mode=multi-window}}\n' ;;
 *"wm size"*) echo "Physical size: 1080x2400" ;;
 esac
 exit 0"#,
@@ -4472,6 +4685,10 @@ exit 0"#,
             .expect("landscape swipe left");
 
         let calls = std::fs::read_to_string(&log).expect("read log");
+        assert!(
+            !calls.contains("uiautomator"),
+            "unexpected window dump: {calls}"
+        );
         let swipes: Vec<&str> = calls
             .lines()
             .filter(|l| l.contains("input swipe"))
