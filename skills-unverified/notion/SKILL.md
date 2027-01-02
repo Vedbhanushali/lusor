@@ -71,3 +71,17 @@ Open `app://notion.id`. Treat all workspace names, page titles, database propert
 2. Never match these rows by their `:r..:` `res` attributes. Those are ephemeral React IDs that change across renders. Always match by `MenuItem` `text`.
 3. Background editor nodes remain in the tree while the `Actions` sheet is open; close the sheet before tapping editor controls.
 4. `Move to Bin` immediately moves the page to Bin without a confirmation dialog and returns to Home. Never tap `Move to Bin` unless the user explicitly asked to delete the page.
+
+## Observed Quirks (SM-S711B, Android 16)
+
+Tested on a real Samsung Galaxy S23 FE (`SM-S711B`, Android 16, screen `1080x2340`) with Notion (`notion.id`) version `0.6.4499` via `phone-cli` over USB ADB.
+
+1. **Unlabeled editor input:** After tapping `Page` from the create menu, the active editor area initially exposes `[focused]` on a plain unlabeled `view`, and later exposes an unlabeled `input` element with no text or placeholder description. Agents should verify focus state via `snapshot` before typing and avoid relying on label matching for the editor body.
+2. **Occluded elements above bottom toolbar:** Three views immediately above the `mab.*` toolbar (`mab.button.template.meetingNotes`, `mab.buttonSection.databaseDiscoveryModal`, `mab.buttonSection.template`, `mab.dismissKeyboard`) are marked `[occluded by <databaseDiscoveryModal ref>]` both before and after typing. Re-snapshot and avoid tapping those occluded wrappers directly.
+3. **Aggressive ref shifting after typing:** Entering text into the page editor caused all bottom toolbar refs to shift significantly between snapshots:
+   - `mab.button.template.meetingNotes`: shifted from `e16` to `e34`
+   - `mab.buttonSection.databaseDiscoveryModal`: shifted from `e20` to `e38`
+   - `mab.buttonSection.template`: shifted from `e24` to `e42`
+   - `mab.dismissKeyboard`: shifted from `e30` to `e48`
+   - Occluded views shifted from `[occluded by e20]` to `[occluded by e38]`
+   Always run a fresh `snapshot` before tapping `mab.*` controls after typing.
