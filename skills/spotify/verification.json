@@ -17,6 +17,15 @@
       "device": "iPhone 16",
       "os_version": "iOS 27.0.1",
       "app_version": "9.2.6"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Signed-in read-only Android Spotify check covering Your Library Recents sort and filter chips, Search instant Song results and Cancel/Clear search query, description-only More options song menu (Add to Queue, Go to Queue, View song credits), Song credits headings, Full player, and Queue sheet with Edit and Reorder track controls",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "9.2.6.2785"
     }
   ]
 }
