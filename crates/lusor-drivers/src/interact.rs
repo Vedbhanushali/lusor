@@ -80,6 +80,9 @@ pub struct InteractElement {
     /// Password field state when reported (for example Android `password="true"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub password: Option<bool>,
+    /// Scrollable state when reported (for example Android `scrollable="true"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scrollable: Option<bool>,
     /// Placeholder or hint text when reported separately on an input field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
@@ -109,6 +112,7 @@ impl InteractElement {
             disabled: (!node.flags.enabled).then_some(true),
             focused: node.flags.focused.then_some(true),
             password: node.flags.password,
+            scrollable: node.flags.scrollable.then_some(true),
             hint: node.hint.clone(),
             clickable: node.flags.clickable,
         }
@@ -3459,6 +3463,7 @@ mod tests {
             disabled: None,
             focused: None,
             password: None,
+            scrollable: None,
             hint: None,
             clickable: false,
         }
@@ -5827,6 +5832,7 @@ mod tests {
                     disabled: None,
                     focused: None,
                     password: None,
+                    scrollable: None,
                     hint: None,
                     clickable: true,
                 }],

@@ -10,7 +10,7 @@ res and index options of `phone tap`, and the ms option of `phone swipe`.
 
 ## Never book by accident
 
-- "Choose <ride>" requests a ride now. "Reserve <ride>" books a scheduled ride.
+- `"Choose <ride>"` requests a ride now. `"Reserve <ride>"` books a scheduled ride.
   Tap either only when the task asks you to book.
 - Setting a stop, a pickup or a time books nothing. Report it as a price check,
   not as a booked or scheduled ride.
@@ -34,7 +34,7 @@ reading prices. For these flows, also:
    contains the current address, so a fixed label does not match.
 2. Check that the focused input is under `ub__location_edit_search_pickup_edit`.
 3. Type with the clear option and pick a result.
-4. From the ride list, tap the "<pickup> to <destination>" title to edit. With
+4. From the ride list, tap the `"<pickup> to <destination>"` title to edit. With
    no stops, this opens the planner with the **pickup** box focused, not the
    destination.
 5. Check the new pickup in the ride list title and read the prices again. With
@@ -51,7 +51,7 @@ reading prices. For these flows, also:
 4. The ride list title shows only the first and last place, with or without a
    stop. The check in step 3 is enough. If you are unsure later, tap the title
    and read the editor.
-5. To remove a stop, tap "Remove <place> <number>" in the editor, check the
+5. To remove a stop, tap `"Remove <place> <number>"` in the editor, check the
    remaining rows, and tap "Done". The numbers change after each removal.
 
 ## Prices for a later time
@@ -73,7 +73,7 @@ reading prices. For these flows, also:
 5. Tap "Continue". This opens the ride list and books nothing. The selected ride
    shows the date and time, for example "Pickup at 23:34, Sat, 2 Jan". Check
    both there. Other rows show only the time.
-6. Stop before "Reserve <ride>" and report the prices.
+6. Stop before `"Reserve <ride>"` and report the prices.
 
 On the scheduled list, tapping the title did nothing. Use "Back" to reach the
 time picker. **A second "Back" opens the list for a ride right now**, while the
@@ -83,6 +83,8 @@ first.
 
 ## Report
 
-Give the pickup, stops in order, destination, date and time, and each price as
-shown. Prices change within minutes, so compare routes close together. Leave out
-saved places, recent addresses and the distance shown beside results.
+Give the stops in order, destination, date and time, and each price as shown.
+Include the pickup address only when the task asks for it or asks you to confirm
+a pickup change, matching the top-level Uber skill rule. Prices change within
+minutes, so compare routes close together. Leave out saved places, recent
+addresses and the distance shown beside results.
