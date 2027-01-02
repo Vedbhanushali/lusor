@@ -4,6 +4,33 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.37 (2027-01-02)
+
+### Added
+
+- **Verified iOS Safari and iOS Settings guides with Korean parity (`skills/`).**
+  - Added the iOS Safari reference guide with iOS 27.3 verification and Korean parity, and updated the iPhone new-tab step. [#454](https://github.com/lusor-ai/lusor/pull/454) by [@rohitsux](https://github.com/rohitsux).
+  - Added the iOS Settings reference guide with iOS 27.3 verification and Korean parity, and fixed the search field step. [#470](https://github.com/lusor-ai/lusor/pull/470) by [@rohitsux](https://github.com/rohitsux).
+- **Community app skill updates (`skills-unverified/`).**
+  - Added Apple Reminders iOS 27.2.1 and iOS 26 notes. [#461](https://github.com/lusor-ai/lusor/pull/461) by [@Kavyaansh-28](https://github.com/Kavyaansh-28); [#472](https://github.com/lusor-ai/lusor/pull/472) by [@rohitsux](https://github.com/rohitsux).
+  - Updated Apple Calendar iOS notes to match search results to their dates. [#425](https://github.com/lusor-ai/lusor/pull/425) by [@PulkitSardana](https://github.com/PulkitSardana).
+  - Added Android Google Clock guide covering four tabs and the stopwatch in English and Turkish. [#376](https://github.com/lusor-ai/lusor/pull/376) by [@RizgarOzan](https://github.com/RizgarOzan).
+  - Improved Telegram Android navigation notes. [#363](https://github.com/lusor-ai/lusor/pull/363) by [@ramanydv795](https://github.com/ramanydv795).
+- **Scrollable metadata on Rust driver snapshot elements (`crates/lusor-drivers`, `crates/lusor-cli`).** Preserved `scrollable` metadata on `InteractElement` across Android `uiautomator` and iOS WDA snapshots so scroll helpers can identify active scroll containers accurately.
+
+### Changed
+
+- **Lusor CLI `0.2.14` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.14`, shipping the Samsung One UI notification timestamp fix in the bundled `@lusor/local` parser.
+- **Verified skill reference polish and `@lusor/format` test coverage (`skills/`, `packages/format`).** Clarified Slack Korean `clear` option notes, wrapped Uber angle-bracket placeholders in inline code with pickup-address privacy guidance, labeled iOS 26.5 and iOS 27.3 Safari steps clearly, and added `@lusor/format` unit test coverage for `on`/`off` state markers ([#234](https://github.com/lusor-ai/lusor/pull/234) by [@notsomeonebutnoone](https://github.com/notsomeonebutnoone)).
+
+### Fixed
+
+- **Samsung One UI notification timestamps with date suffixes (`packages/local`).** Preserved Samsung notification timestamps that include date suffixes in `positiveTime()` inside `packages/local/src/shortcuts.ts`. [#453](https://github.com/lusor-ai/lusor/pull/453) by [@omkarjainak](https://github.com/omkarjainak).
+- **TypeScript SDK `Request` preservation in `client.fetch()` (`packages/sdk`).** Preserved a `Request` object's method, body, and headers when `client.fetch()` receives a second `init` argument. [#463](https://github.com/lusor-ai/lusor/pull/463) by [@RizwanAhamed13](https://github.com/RizwanAhamed13).
+- **Python SDK implicit workspace lookup retries (`packages/sdk-python`).** Retried implicit workspace lookup on transient read errors instead of failing the first device call immediately. [#466](https://github.com/lusor-ai/lusor/pull/466) by [@Swastikthakur](https://github.com/Swastikthakur); fixes [#465](https://github.com/lusor-ai/lusor/issues/465).
+- **Degraded iOS Accessibility retry budget and hint-only `EditText` caret moves (`crates/lusor-ios-native`, `crates/lusor-drivers`).** Bounded degraded iOS Accessibility retries against the soft deadline, reused the initial render on healthy reads, and skipped caret-move shell calls when an Android `EditText` value matches its hint.
+- **iOS Safari text selector wording (`skills/web-browser`).** Corrected `references/ios-safari.md` and its Korean mirror to document whole-label text selector matching. [#471](https://github.com/lusor-ai/lusor/pull/471) by [@rohitsux](https://github.com/rohitsux).
+
 ## 0.7.36 (2027-01-02)
 
 ### Added
@@ -17,12 +44,12 @@ with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sd
 
 ### Changed
 
-- **Lusor CLI `0.2.13` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.13`, shipping `UiCapture` node hash-collision fixes, zero-width space label fallback, nested and numeric secret redaction in local recordings, `AutoCompleteTextView` send-guard coverage, upfront `fill` validation and `longTap` duration guards, and `shellFailure` `am`/`monkey` echo filtering.
+- **Lusor CLI `0.2.13` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.13`, shipping zero-width space label fallback, nested and numeric secret redaction in local recordings, `AutoCompleteTextView` send-guard coverage, upfront `fill` validation and `longTap` duration guards, and `shellFailure` `am`/`monkey` echo filtering.
 - **Public CI Gradle caching and localized docs refinements (`.github/workflows/ci.yml`, `docs/`).** Cached Gradle wrapper and Maven dependencies in public CI for faster Android builds, and refined localized January 1 changelog and NAVER Maps Korean copy.
 
 ### Security
 
-- **Nested and numeric secret redaction in local step recordings (`packages/local`).** Redacted secrets inside nested action payloads and numeric secret values in `LocalStepRecorder` so sensitive fields never leak into saved recordings. [#442](https://github.com/lusor-ai/lusor/pull/442) by [@omkarjainak](https://github.com/omkarjainak).
+- **Nested and numeric secret redaction in local step recordings (`packages/local`).** Redacted secrets inside nested action payloads and numeric secret values in `LocalStepRecorder` so those sensitive fields are redacted in saved recordings. [#442](https://github.com/lusor-ai/lusor/pull/442) by [@omkarjainak](https://github.com/omkarjainak).
 - **`AutoCompleteTextView` recognition in `send-guard` (`packages/local`).** Treated `AutoCompleteTextView` fields as editable inputs in `send-guard` so recipient and send-screen checks cover autocomplete compose fields. [#435](https://github.com/lusor-ai/lusor/pull/435) by [@omkarjainak](https://github.com/omkarjainak).
 
 ### Fixed

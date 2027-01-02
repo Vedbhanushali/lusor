@@ -1,15 +1,21 @@
 # Changelog
 
+## [0.2.14] (2027-01-02)
+
+### Fixed
+
+- **Samsung One UI notification timestamps with date suffixes.** Preserved Samsung notification timestamps that include date suffixes in `positiveTime()` inside the bundled `@lusor/local` shortcut parser. [#453](https://github.com/lusor-ai/lusor/pull/453) by [@omkarjainak](https://github.com/omkarjainak).
+
 ## [0.2.13] (2027-01-02)
 
 ### Security
 
-- **Nested and numeric secret redaction in local step recordings.** Redacted secrets inside nested action payloads and numeric secret values in `LocalStepRecorder` so sensitive fields never leak into saved recordings. [#442](https://github.com/lusor-ai/lusor/pull/442) by [@omkarjainak](https://github.com/omkarjainak).
+- **Nested and numeric secret redaction in local step recordings.** Redacted secrets inside nested action payloads and numeric secret values in `LocalStepRecorder` so those sensitive fields are redacted in saved recordings. [#442](https://github.com/lusor-ai/lusor/pull/442) by [@omkarjainak](https://github.com/omkarjainak).
 - **`AutoCompleteTextView` recognition in `send-guard`.** Treated `AutoCompleteTextView` fields as editable inputs in `send-guard` so recipient and send-screen checks cover autocomplete compose fields. [#435](https://github.com/lusor-ai/lusor/pull/435) by [@omkarjainak](https://github.com/omkarjainak).
 
 ### Fixed
 
-- **Android accessibility subtree drops on node hash collisions.** Replaced hash-code-only visited tracking in `UiCapture.Walker` with node equality tracking and deferred identity-deduplicated recycling so sibling calendar and list subtrees are not dropped on `hashCode()` collisions. [#255](https://github.com/lusor-ai/lusor/pull/255) by [@murtazabaanihali](https://github.com/murtazabaanihali); real-device regression testing by [@tawakuliKH](https://github.com/tawakuliKH) ([#396](https://github.com/lusor-ai/lusor/pull/396)); fixes [lusor-ai/phone-cli#71](https://github.com/lusor-ai/phone-cli/issues/71).
+- **Android accessibility subtree drops on node hash collisions (when paired with the updated Android engine DEX).** Replaced hash-code-only visited tracking in `apps/android-engine` `UiCapture.Walker` with node equality tracking and deferred identity-deduplicated recycling so sibling calendar and list subtrees are not dropped on `hashCode()` collisions. [#255](https://github.com/lusor-ai/lusor/pull/255) by [@murtazabaanihali](https://github.com/murtazabaanihali); real-device regression testing by [@tawakuliKH](https://github.com/tawakuliKH) ([#396](https://github.com/lusor-ai/lusor/pull/396)); fixes [lusor-ai/phone-cli#71](https://github.com/lusor-ai/phone-cli/issues/71).
 - **Zero-width space screen label fallback.** Ignored zero-width spaces and ECMAScript whitespace when selecting screen labels so formatted nodes fall back to readable `content_desc` labels. [#315](https://github.com/lusor-ai/lusor/pull/315) by [@omkarjainak](https://github.com/omkarjainak).
 - **Upfront `fill` validation before tapping.** Validated `fill` text before tapping the target element in `InteractEngine` so invalid input fails without focusing the field. [#438](https://github.com/lusor-ai/lusor/pull/438) by [@omkarjainak](https://github.com/omkarjainak).
 - **Sub-millisecond `longTap` duration guard.** Rejected `longTap` `durationMs` values below 1 ms in `InteractEngine` instead of rounding them down to zero. [#443](https://github.com/lusor-ai/lusor/pull/443) by [@omkarjainak](https://github.com/omkarjainak).
